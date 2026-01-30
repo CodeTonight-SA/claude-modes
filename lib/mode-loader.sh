@@ -58,26 +58,64 @@ get_active_mode() {
     fi
 }
 
+# Semantic mode matching fallback
+semantic_match_mode() {
+    local query="$1"
+    # Try semantic match using skill-indexer (via exec to handle hyphenated filename)
+    python3 -c "
+import sys
+from pathlib import Path
+import importlib.util
+
+lib_path = Path('$CLAUDE_DIR') / 'lib' / 'skill-indexer.py'
+if not lib_path.exists():
+    sys.exit(0)
+
+spec = importlib.util.spec_from_file_location('skill_indexer', lib_path)
+module = importlib.util.module_from_spec(spec)
+try:
+    spec.loader.exec_module(module)
+    indexer = module.SkillIndexer()
+    results = indexer.search('$query', concept_type='concept_mode', limit=1)
+    if results and results[0].get('rrf_score', 0) > 0.005:
+        meta = results[0].get('metadata', {})
+        print(meta.get('name', ''))
+    indexer.close()
+except Exception:
+    pass
+" 2>/dev/null
+}
+
 # Activate a mode
 activate_mode() {
     local mode_name="$1"
     local yaml_file="$DEFINITIONS_DIR/${mode_name}-mode.yaml"
 
     # Also try without -mode suffix
-    if [[ ! -f "$yaml_file" ]]; then
+    if [[ -f "$yaml_file" ]]; then
+        : # Found with -mode suffix
+    elif [[ -f "$DEFINITIONS_DIR/${mode_name}.yaml" ]]; then
         yaml_file="$DEFINITIONS_DIR/${mode_name}.yaml"
-    fi
+    else
+        # Try semantic matching before giving up
+        local semantic_match
+        semantic_match=$(semantic_match_mode "$mode_name")
 
-    if [[ ! -f "$yaml_file" ]]; then
-        echo "ERROR: Mode '$mode_name' not found"
-        echo ""
-        echo "Available modes:"
-        find "$DEFINITIONS_DIR" -name '*.yaml' -print0 2>/dev/null | \
-            xargs -0 -I{} basename {} .yaml | \
-            sed 's/-mode$//' | \
-            sort | \
-            sed 's/^/  /'
-        return 1
+        if [[ -n "$semantic_match" ]] && [[ -f "$DEFINITIONS_DIR/${semantic_match}-mode.yaml" ]]; then
+            echo "[SEMANTIC MATCH: '$mode_name' -> '$semantic_match']"
+            mode_name="$semantic_match"
+            yaml_file="$DEFINITIONS_DIR/${mode_name}-mode.yaml"
+        else
+            echo "ERROR: Mode '$mode_name' not found"
+            echo ""
+            echo "Available modes:"
+            find "$DEFINITIONS_DIR" -name '*.yaml' -print0 2>/dev/null | \
+                xargs -0 -I{} basename {} .yaml | \
+                sed 's/-mode$//' | \
+                sort | \
+                sed 's/^/  /'
+            return 1
+        fi
     fi
 
     # Write active mode

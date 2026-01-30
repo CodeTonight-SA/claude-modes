@@ -1,104 +1,188 @@
-# Semantic Embeddings (Optional)
+# Semantic Embeddings
 
-The default skill analyzer uses keyword matching. For more accurate categorization, enable semantic embeddings.
+Claude Modes semantic search using local vector embeddings.
 
-## Why Semantic Analysis?
-
-| Feature | Keyword Matching | Semantic Embeddings |
-|---------|-----------------|---------------------|
-| Speed | Fast | Slower (first run) |
-| Accuracy | Good | Better |
-| Dependencies | None | Python + model |
-| Setup | None | Required |
-
-Semantic analysis understands meaning, not just keywords. It can categorize skills even when exact keywords aren't present.
-
-## Requirements
+## Quick Start
 
 ```bash
-# Python 3.8+
-python3 --version
-
-# Install dependencies
-pip install sqlite-lembed sentence-transformers
+./scripts/embeddings-init.sh
 ```
 
-## Setup
+This script:
+1. Checks Python dependencies (apsw, sqlite-vec, sqlite-lembed)
+2. Downloads embedding model if needed (~550MB)
+3. Initialises database schema
+4. Indexes all skills, modes, and commands
 
-### 1. Initialize Database
+## Architecture
+
+| Component | Value |
+|-----------|-------|
+| Model | Nomic Embed v1.5 (768-dim) |
+| Storage | SQLite + sqlite-vec |
+| Search | Hybrid RRF (60% vector + 40% keyword) |
+
+### Hybrid Search
+
+Search combines vector similarity and FTS5 keyword matching using Reciprocal Rank Fusion:
+
+```
+RRF_score = (0.6 / (60 + vector_rank)) + (0.4 / (60 + keyword_rank))
+```
+
+This provides better recall than vector-only search, especially for exact terms.
+
+## Usage
+
+### Direct Python API
+
+```python
+from embeddings import EmbeddingEngine
+
+engine = EmbeddingEngine()
+engine.init_schema()
+
+# Hybrid search (default)
+results = engine.search_hybrid("authentication code", limit=5)
+
+# Vector-only search
+results = engine.search_similar("authentication code", limit=5)
+
+# Store custom embedding
+engine.store_embedding(
+    text="Custom concept description",
+    embed_type="concept_custom",
+    metadata={"name": "my-concept"}
+)
+```
+
+### CLI Commands
 
 ```bash
-python3 ~/.claude/lib/embeddings-init.py
+# Initialize schema
+python3 lib/embeddings.py init
+
+# Search (hybrid mode)
+python3 lib/embeddings.py search "code review" --mode hybrid
+
+# Search (vector only)
+python3 lib/embeddings.py search "code review" --mode vector
+
+# Show stats
+python3 lib/embeddings.py stats
 ```
 
-This creates `~/.claude/embeddings.db` with the vector database.
-
-### 2. Index Your Skills
+### Skill Indexer
 
 ```bash
-python3 ~/.claude/lib/skill-indexer.py
+# Index all skills, modes, commands
+python3 lib/skill-indexer.py index
+
+# Search indexed concepts
+python3 lib/skill-indexer.py search "code review"
+
+# Search specific type
+python3 lib/skill-indexer.py search "sec" --type concept_mode
+
+# Show index stats
+python3 lib/skill-indexer.py stats
 ```
 
-This generates embeddings for all your skills.
+## Embedding Types
 
-### 3. Analyze with Semantic Mode
+| Type | Description |
+|------|-------------|
+| `concept_skill` | Skills (from skills/*/SKILL.md) |
+| `concept_mode` | Operating modes (from modes/definitions/*.yaml) |
+| `concept_command` | Slash commands |
+
+## Integration Points
+
+### Mode Semantic Matching
+
+When `/mode sec` doesn't find exact match, semantic fallback tries:
 
 ```bash
-modes analyze --semantic
+python3 -c "
+from skill_indexer import SkillIndexer
+indexer = SkillIndexer()
+results = indexer.search('sec', concept_type='concept_mode', limit=1)
+if results:
+    print(results[0]['metadata']['name'])
+"
 ```
 
-## How It Works
+### Skill Discovery
 
-1. **Embedding Model**: Uses `all-MiniLM-L6-v2` (384 dimensions)
-2. **Storage**: SQLite with `sqlite-lembed` extension
-3. **Similarity**: Cosine similarity between skill content and mode descriptions
+```python
+from embeddings import EmbeddingEngine
 
-## Performance
+engine = EmbeddingEngine()
+engine.init_schema()
 
-| Operation | Time |
-|-----------|------|
-| First-time indexing | ~30s for 50 skills |
-| Subsequent analysis | ~2s |
-| Per-skill embedding | ~100ms |
+# Match user intent to skill
+results = engine.search_hybrid("help me write tests", embed_type="concept_skill")
+if results:
+    suggested_skill = results[0]["metadata"]["name"]
+```
 
-Embeddings are cached. Re-indexing only processes new or modified skills.
+## Files
+
+| File | Purpose |
+|------|---------|
+| `lib/embeddings.py` | Core embedding engine |
+| `lib/skill-indexer.py` | Skill/mode/command indexer |
+| `scripts/embeddings-init.sh` | Bootstrap script |
+| `~/.claude/embeddings.db` | SQLite database (auto-created) |
+| `~/.claude/models/nomic-embed-text-v1.5.Q8_0.gguf` | Embedding model |
+
+## Dependencies
+
+```bash
+pip install apsw sqlite-vec sqlite-lembed
+```
+
+Or use a virtual environment:
+
+```bash
+python3 -m venv ~/.claude/venv
+source ~/.claude/venv/bin/activate
+pip install apsw sqlite-vec sqlite-lembed
+```
 
 ## Database Schema
 
-```sql
-CREATE VIRTUAL TABLE skill_embeddings USING vec0(
-    skill_path TEXT PRIMARY KEY,
-    embedding FLOAT[384]
-);
+### embeddings table
 
-CREATE TABLE skill_metadata (
-    path TEXT PRIMARY KEY,
-    name TEXT,
-    description TEXT,
-    last_modified INTEGER
-);
-```
+| Column | Type | Description |
+|--------|------|-------------|
+| id | INTEGER | Primary key |
+| hash | TEXT | SHA256 hash of content |
+| vector | BLOB | 768-dim embedding |
+| type | TEXT | Embedding type |
+| content | TEXT | Original content (truncated) |
+| metadata | JSON | Additional metadata |
+| success_score | REAL | Learning score (0.0-1.0) |
+| novelty_score | REAL | Uniqueness score |
+| created_at | TEXT | Timestamp |
 
-## Manual Embedding Query
+### vec_embeddings (virtual table)
 
-```python
-from sqlite_lembed import lembed
+SQLite-vec virtual table for fast vector similarity search.
 
-# Initialize
-db = lembed.connect("~/.claude/embeddings.db")
+### embeddings_fts (virtual table)
 
-# Query
-results = db.similarity_search(
-    "security vulnerability detection",
-    table="skill_embeddings",
-    k=5
-)
-
-for path, score in results:
-    print(f"{path}: {score:.3f}")
-```
+FTS5 virtual table for keyword search, kept in sync via triggers.
 
 ## Troubleshooting
+
+### "embeddings.py not available"
+
+Run the bootstrap script first:
+
+```bash
+./scripts/embeddings-init.sh
+```
 
 ### "sqlite-lembed not found"
 
@@ -106,37 +190,16 @@ for path, score in results:
 pip install sqlite-lembed
 ```
 
-### "sentence-transformers not found"
+### Model download fails
+
+Download manually:
 
 ```bash
-pip install sentence-transformers
+mkdir -p ~/.claude/models
+curl -L -o ~/.claude/models/nomic-embed-text-v1.5.Q8_0.gguf \
+  https://huggingface.co/nomic-ai/nomic-embed-text-v1.5-GGUF/resolve/main/nomic-embed-text-v1.5.Q8_0.gguf
 ```
 
-### "CUDA not available" (warning)
+---
 
-This is fine. The model runs on CPU. GPU is optional and faster.
-
-### Re-indexing
-
-To force re-index all skills:
-
-```bash
-rm ~/.claude/embeddings.db
-python3 ~/.claude/lib/embeddings-init.py
-python3 ~/.claude/lib/skill-indexer.py
-```
-
-## Advanced: Custom Model
-
-To use a different embedding model:
-
-```python
-# In skill-indexer.py
-MODEL_NAME = "all-mpnet-base-v2"  # 768 dimensions, more accurate
-```
-
-Note: Changing models requires re-creating the database.
-
-## Token Impact
-
-Semantic analysis adds no runtime token cost. It's a local preprocessing step that improves mode suggestions.
+*Hybrid search architecture inspired by [Cortex](https://github.com/hjertefolger/cortex) by Tomas Hjertefolger.*
