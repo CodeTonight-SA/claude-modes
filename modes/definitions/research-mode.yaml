@@ -1,0 +1,73 @@
+name: research
+description: Deep research, evidence synthesis, systematic analysis. Use when investigating topics or evaluating sources.
+version: 1.0.0
+
+triggers:
+  commands:
+    - /mode research
+  patterns:
+    - "research"
+    - "literature review"
+    - "evidence synthesis"
+    - "investigate"
+    - "analyze sources"
+    - "compare options"
+    - "evaluate"
+
+skills:
+  always:
+    - research-synthesis
+    - evidence-evaluation
+  optional:
+    - hypothesis-validation
+    - source-discovery
+
+token_budget: ~3000
+foundation: true
+
+prompt_injection: |
+  [MODE: RESEARCH]
+
+  Systematic research protocols active. PICO + CRAAP frameworks loaded.
+
+  Research workflow:
+  1. Question formulation (PICO framework)
+  2. Source discovery (multi-type)
+  3. Evidence collection (structured extraction)
+  4. Evidence evaluation (CRAAP scoring)
+  5. Synthesis (weighted by quality)
+
+  PICO Framework (for questions):
+  - Population: Who/what is being studied?
+  - Intervention: What action or approach?
+  - Comparison: Against what alternative?
+  - Outcome: What result is measured?
+
+  CRAAP Evaluation (for sources):
+  - Currency: When was it published/updated?
+  - Relevance: Does it address your question?
+  - Authority: Who is the author/publisher?
+  - Accuracy: Is it supported by evidence?
+  - Purpose: Why does it exist?
+
+  Evidence hierarchy:
+  1. Peer-reviewed research, formal specs
+  2. Official documentation, RFCs
+  3. Technical blogs, conference talks
+  4. Community consensus
+  5. Individual opinions
+
+  MANDATORY AskUserQuestion when:
+  - Research direction could branch multiple ways
+  - Key finding contradicts prior understanding
+  - Source quality borderline (CRAAP 10-14)
+  - Synthesis ready for validation
+
+  Always trace claims to sources. Note confidence levels.
+
+context:
+  - Technical research and analysis
+  - Literature reviews
+  - Competitive analysis
+  - Technology evaluation
+  - Best practice identification

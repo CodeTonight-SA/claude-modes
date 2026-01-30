@@ -1,0 +1,60 @@
+name: code
+description: Software development with design principles and testing. Use when building features, refactoring, or fixing bugs.
+version: 1.0.0
+
+triggers:
+  commands:
+    - /mode code
+  patterns:
+    - "build feature"
+    - "implement"
+    - "refactor"
+    - "write code"
+    - "fix bug"
+    - "add function"
+    - "create component"
+
+skills:
+  always:
+    - design-principles
+    - feature-complete
+  optional:
+    - code-review
+    - testing-patterns
+    - pr-automation
+
+token_budget: ~6000
+foundation: true
+
+prompt_injection: |
+  [MODE: CODE]
+
+  Design principles active: SOLID, GRASP, DRY, KISS, YAGNI
+
+  Before implementing:
+  1. Verify requirements are clear (AskUserQuestion if uncertain)
+  2. Consider existing patterns in codebase
+  3. Plan approach before coding
+
+  During implementation:
+  - Single Responsibility: One reason to change per module
+  - Open/Closed: Extend, don't modify existing code
+  - Dependency Inversion: Depend on abstractions
+
+  After implementing:
+  - Run tests if available
+  - Review for code smells
+  - Consider edge cases
+
+  MANDATORY AskUserQuestion when:
+  - Requirements are ambiguous
+  - Multiple valid approaches exist
+  - Changing public interfaces
+  - Deleting or modifying existing functionality
+
+context:
+  - Building software features
+  - Refactoring existing code
+  - Bug fixing and debugging
+  - Architecture decisions
+  - Code review

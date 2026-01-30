@@ -1,0 +1,38 @@
+name: {{NAME}}
+description: {{DESCRIPTION}}. Use when {{CONTEXT}}.
+version: 1.0.0
+
+triggers:
+  commands:
+    - /mode {{NAME}}
+  patterns:
+    - "keyword1"
+    - "keyword2"
+
+skills:
+  always:
+    - skill-a
+    - skill-b
+  optional:
+    - skill-c
+
+token_budget: ~3500
+foundation: true
+
+prompt_injection: |
+  [MODE: {{NAME_UPPER}}]
+
+  Mode-specific instructions here.
+
+  Before starting:
+  1. Verify requirements are clear
+  2. Check existing patterns
+
+  MANDATORY AskUserQuestion when:
+  - Uncertain about approach
+  - Multiple valid options exist
+  - Before destructive actions
+
+context:
+  - Use case 1
+  - Use case 2

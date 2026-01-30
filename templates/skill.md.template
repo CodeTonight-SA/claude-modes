@@ -1,0 +1,62 @@
+---
+name: {{NAME}}
+description: {{DESCRIPTION}}. Use when {{CONTEXT}}.
+version: 1.0.0
+triggers:
+  - /{{COMMAND}}
+  - "natural language trigger"
+---
+
+# {{TITLE}}
+
+{{DESCRIPTION}}.
+
+## When to Use
+
+- Use case 1
+- Use case 2
+
+## Protocol
+
+### Step 1: Prepare
+
+1. Check prerequisites
+2. Verify context
+
+### Step 2: Execute
+
+1. Main action
+2. Validation
+
+### Step 3: Verify
+
+1. Confirm success
+2. Document outcome
+
+## AskUserQuestion Triggers
+
+Use AskUserQuestion (MANDATORY) when:
+- Confidence < 99%
+- Multiple approaches available
+- Before destructive actions
+
+## Examples
+
+### Example 1: Basic Usage
+
+```text
+Input: ...
+Output: ...
+```
+
+## Token Budget
+
+| Component | Tokens |
+|-----------|--------|
+| Skill load | ~800 |
+| Execution | ~200 |
+
+## Related Skills
+
+- related-skill-1
+- related-skill-2

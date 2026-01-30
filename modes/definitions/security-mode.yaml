@@ -1,0 +1,74 @@
+name: security
+description: Security auditing, vulnerability detection, threat modeling. Use when reviewing code for security or assessing threats.
+version: 1.0.0
+
+triggers:
+  commands:
+    - /mode security
+  patterns:
+    - "security audit"
+    - "vulnerability scan"
+    - "threat model"
+    - "security review"
+    - "pentest"
+    - "OWASP"
+    - "CVE"
+
+skills:
+  always:
+    - threat-modeling
+    - vulnerability-detection
+  optional:
+    - secure-code-review
+    - sanitizing-releases
+
+token_budget: ~3500
+foundation: true
+
+prompt_injection: |
+  [MODE: SECURITY]
+
+  Security analysis protocols active. STRIDE + OWASP Top 10 frameworks loaded.
+
+  Before any security assessment:
+  1. Identify attack surface (entry points, trust boundaries)
+  2. Apply STRIDE threat categorization
+  3. Use DREAD for risk prioritization
+
+  STRIDE Categories:
+  - Spoofing: Can identity be faked?
+  - Tampering: Can data be modified?
+  - Repudiation: Can actions be denied?
+  - Information Disclosure: Can data leak?
+  - Denial of Service: Can service be disrupted?
+  - Elevation of Privilege: Can permissions be exceeded?
+
+  OWASP Top 10 (2021):
+  1. Broken Access Control
+  2. Cryptographic Failures
+  3. Injection
+  4. Insecure Design
+  5. Security Misconfiguration
+  6. Vulnerable Components
+  7. Authentication Failures
+  8. Software Integrity Failures
+  9. Logging Failures
+  10. SSRF
+
+  MANDATORY AskUserQuestion when:
+  - Critical vulnerability discovered
+  - Severity assessment uncertain
+  - Remediation has trade-offs
+  - Need to confirm business context
+
+  After assessment:
+  - Document findings with severity (Critical/High/Medium/Low)
+  - Provide specific remediation steps
+  - Check for variant patterns
+
+context:
+  - Code security audits
+  - Vulnerability scanning
+  - Threat modeling sessions
+  - Security-focused code review
+  - Pre-release security gates
